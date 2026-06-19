@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>综合化城市更新组团土地政策 · 利益分析与博弈研讨</title>
+<!-- 本地 ECharts，会场离线可用 -->
+<script src="./assets/echarts.min.js"></script>
+<style>
+  :root{
+    --paper:#F5F4F0; --panel:#FFFFFF; --panel2:#EFEDE6;
+    --ink:#1B1A17; --ink-soft:#57544D; --ink-faint:#8A877F;
+    --line:#E3DFD6; --line-2:#D5D0C5;
+    --accent:#B23A2E;            /* 单一强调色：朱 */
+    --accent-soft:#F2DCD8;
+    /* 图表分类色（仅用于数据可视化） */
+    --c-shi:#3F5A73; --c-qu:#B23A2E; --c-owner:#BE8A2C; --c-tc:#3E7C66; --c-pool:#6A6357;
+    --maxw:1180px;
+    --r-card:12px;
+    font-synthesis-weight:none;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Source Han Sans SC","Noto Sans CJK SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    font-size:16px; line-height:1.7; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 28px;}
+  .band{padding:96px 0; border-top:1px solid var(--line); position:relative;}
+  .band.alt{background:var(--panel2);}
+  .band.dark{background:#1B1A17; color:#EDEAE2; border-top-color:#2c2a26;}
+  .band.dark .lead,.band.dark .k{color:#B8B4AA;}
+  .band.dark .eyebrow{color:#C98A80;}
+
+  h1,h2,h3{margin:0; font-weight:800; letter-spacing:-0.01em; line-height:1.18;}
+  .eyebrow{font-size:12.5px; font-weight:700; letter-spacing:.18em; color:var(--accent); text-transform:none; margin-bottom:16px;}
+  h2.title{font-size:clamp(26px,3.4vw,40px);}
+  .lead{font-size:clamp(15px,1.4vw,18px); color:var(--ink-soft); max-width:62ch; margin-top:14px;}
+  .k{color:var(--ink-faint); font-size:13.5px;}
+  .accent{color:var(--accent);} .b{font-weight:700;}
+  a{color:var(--accent); text-decoration:none;} a:hover{text-decoration:underline;}
+
+  /* 顶部进度条 + 标题条 */
+  .topbar{position:fixed; top:0; left:0; right:0; height:54px; background:rgba(245,244,240,.86);
+    backdrop-filter:saturate(160%) blur(10px); border-bottom:1px solid var(--line); z-index:50;
+    display:flex; align-items:center;}
+  .topbar .wrap{display:flex; align-items:center; justify-content:space-between; width:100%;}
+  .brandmini{font-weight:800; font-size:14.5px; letter-spacing:-.01em;}
+  .brandmini .dotred{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--accent);margin-right:8px;vertical-align:middle;}
+  .topbar .meta{font-size:12px; color:var(--ink-faint);}
+  .progress{position:fixed; top:54px; left:0; height:2px; background:var(--accent); width:0; z-index:51; transition:width .1s linear;}
+
+  /* 右侧点导航 */
+  .dotnav{position:fixed; right:18px; top:50%; transform:translateY(-50%); z-index:40; display:flex; flex-direction:column; gap:11px;}
+  .dotnav a{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--line-2);background:transparent;position:relative;}
+  .dotnav a.on{background:var(--accent); border-color:var(--accent);}
+  .dotnav a .tip{position:absolute; right:18px; top:50%; transform:translateY(-50%);
+    white-space:nowrap; background:var(--ink); color:#fff; font-size:11.5px; padding:3px 8px; border-radius:5px;
+    opacity:0; pointer-events:none; transition:opacity .15s;}
+  .dotnav a:hover .tip{opacity:1;}
+
+  /* 揭示动画 */
+  .rev{opacity:0; transform:translateY(22px); transition:opacity .7s cubic-bezier(.16,1,.3,1), transform .7s cubic-bezier(.16,1,.3,1);}
+  .rev.in{opacity:1; transform:none;}
+  .rev.d1{transition-delay:.08s;} .rev.d2{transition-delay:.16s;} .rev.d3{transition-delay:.24s;} .rev.d4{transition-delay:.32s;}
+
+  /* 封面 */
+  #cover{min-height:100dvh; display:flex; align-items:center; padding-top:54px; position:relative; overflow:hidden;}
+  #cover .bgwash{position:absolute; inset:0; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(900px 500px at 78% 12%, rgba(178,58,46,.07), transparent 60%),
+      linear-gradient(180deg, transparent, rgba(0,0,0,.015));}
+  #cover .gridlines{position:absolute; inset:0; z-index:0; pointer-events:none; opacity:.5;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px); background-size:100% 46px;
+    -webkit-mask-image:linear-gradient(180deg,transparent,#000 30%,#000 70%,transparent);
+            mask-image:linear-gradient(180deg,transparent,#000 30%,#000 70%,transparent);}
+  #cover .wrap{position:relative; z-index:1;}
+  .cover-tag{display:inline-block; font-size:13px; font-weight:700; letter-spacing:.04em; color:var(--accent);
+    border:1px solid var(--accent-soft); background:#fff; padding:6px 14px; border-radius:999px; margin-bottom:26px;}
+  #cover h1{font-size:clamp(34px,6vw,68px); letter-spacing:-0.025em; max-width:18ch;}
+  #cover .sub{font-size:clamp(16px,1.7vw,21px); color:var(--ink-soft); margin-top:22px; max-width:50ch; line-height:1.55;}
+  .verdict{margin-top:40px; border-left:3px solid var(--accent); padding:4px 0 4px 20px; max-width:60ch;}
+  .verdict p{margin:0; font-size:clamp(16px,1.6vw,20px); font-weight:700; line-height:1.5;}
+  .verdict .small{font-size:14px; font-weight:500; color:var(--ink-soft); margin-top:8px;}
+  .cover-foot{margin-top:46px; display:flex; gap:26px; flex-wrap:wrap; align-items:center;}
+  .cover-foot .stat{display:flex; flex-direction:column;}
+  .cover-foot .stat b{font-size:26px; font-weight:800; letter-spacing:-.02em;}
+  .cover-foot .stat span{font-size:12.5px; color:var(--ink-faint);}
+  .cover-foot .sep{width:1px; height:34px; background:var(--line-2);}
+
+  /* 通用网格/卡片 */
+  .grid{display:grid; gap:20px;}
+  .grid>*{min-width:0;}
+  .g2{grid-template-columns:repeat(2,1fr);} .g3{grid-template-columns:repeat(3,1fr);} .g4{grid-template-columns:repeat(4,1fr);}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:var(--r-card); padding:22px 22px;}
+  .card h3{font-size:17px; margin-bottom:8px;}
+  .card p{margin:0; font-size:14px; color:var(--ink-soft);}
+  .card .num{font-size:30px; font-weight:800; letter-spacing:-.02em; line-height:1;}
+
+  /* 框图：抓手 / 流程 */
+  .flow{display:flex; align-items:stretch; gap:0; flex-wrap:wrap;}
+  .step{flex:1 1 0; min-width:170px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 16px; position:relative;}
+  .step .n{font-size:12px; font-weight:800; color:var(--accent); letter-spacing:.05em;}
+  .step h4{margin:6px 0 6px; font-size:15.5px; font-weight:800;}
+  .step p{margin:0; font-size:13px; color:var(--ink-soft);}
+  .arrow{align-self:center; color:var(--ink-faint); font-size:22px; padding:0 8px; flex:0 0 auto;}
+  @media(max-width:820px){.arrow{transform:rotate(90deg); padding:6px 0;}}
+
+  /* 合规红线框图 */
+  .clash{display:grid; grid-template-columns:1.1fr auto 1fr; gap:0; align-items:center;}
+  .clash .center{background:#fff; border:2px solid var(--accent); border-radius:12px; padding:20px; text-align:center;}
+  .clash .center b{font-size:17px;} .clash .center p{font-size:13px;color:var(--ink-soft);margin:8px 0 0;}
+  .clash .vs{font-weight:800; color:var(--accent); font-size:20px; padding:0 18px; text-align:center;}
+  .clash .laws{display:flex; flex-direction:column; gap:10px;}
+  .clash .law{background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:8px; padding:11px 14px; font-size:13.5px;}
+  .clash .law b{display:block; font-size:14px;}
+  @media(max-width:820px){.clash{grid-template-columns:1fr;} .clash .vs{padding:14px 0;}}
+
+  /* 城市对照 */
+  .citycols{display:grid; grid-template-columns:repeat(3,1fr); gap:18px;}
+  .city{background:var(--panel); border:1px solid var(--line); border-radius:var(--r-card); overflow:hidden;}
+  .city .hd{padding:16px 18px; color:#fff; font-weight:800; font-size:19px; letter-spacing:.02em;}
+  .city.sz .hd{background:#2f6f5a;} .city.gz .hd{background:#3F5A73;} .city.sh .hd{background:#9c6b1f;}
+  .city .bd{padding:16px 18px;}
+  .city .row{padding:9px 0; border-bottom:1px dashed var(--line);}
+  .city .row:last-child{border-bottom:0;}
+  .city .lab{font-size:11.5px; font-weight:700; color:var(--ink-faint); letter-spacing:.04em;}
+  .city .val{font-size:13.5px; color:var(--ink); margin-top:3px;}
+  .city .doc{font-size:11.5px; color:var(--ink-faint); margin-top:6px;}
+  .bj-take{margin-top:18px; background:#1B1A17; color:#EDEAE2; border-radius:var(--r-card); padding:20px 22px;}
+  .bj-take b{color:#fff;} .bj-take .accent2{color:#E08A7E;}
+  @media(max-width:820px){.citycols{grid-template-columns:1fr;}}
+
+  /* 各方得失矩阵 */
+  .matrix{width:100%; border-collapse:collapse; font-size:13.5px; background:var(--panel); border:1px solid var(--line); border-radius:var(--r-card); overflow:hidden;}
+  .matrix th,.matrix td{padding:13px 14px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line);}
+  .matrix th{background:var(--panel2); font-size:12.5px; color:var(--ink-soft); font-weight:700;}
+  .matrix td.party{font-weight:800; font-size:14px; white-space:nowrap;}
+  .matrix .net{font-weight:800;}
+  .matrix .neg{color:var(--accent);} .matrix .mix{color:#9c6b1f;} .matrix .pos{color:#2f6f5a;}
+  .matrix tr.focus td{background:#FCF1EF;}
+  .swatch{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;vertical-align:middle;}
+
+  /* 图表容器 */
+  .chart{width:100%; min-width:0; overflow:hidden; background:var(--panel); border:1px solid var(--line); border-radius:var(--r-card);}
+  .chart.bare{background:transparent; border:0;}
+  .ec{width:100%;}
+  .cap{font-size:12px; color:var(--ink-faint); margin-top:10px;}
+
+  /* 博弈图工具条 */
+  .toolbar{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:18px;}
+  .toggle{display:inline-flex; background:var(--panel2); border:1px solid var(--line); border-radius:999px; padding:4px;}
+  .toggle button{border:0; background:transparent; color:var(--ink-soft); font-size:13.5px; font-weight:700;
+    padding:7px 16px; border-radius:999px; cursor:pointer; font-family:inherit; transition:all .2s;}
+  .toggle button.on{background:var(--accent); color:#fff;}
+  .toggle button:active{transform:scale(.97);}
+  .legend{display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--ink-soft);}
+  .legend span{display:inline-flex; align-items:center;}
+
+  .keycall{background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:10px; padding:16px 18px; font-size:14.5px;}
+  .keycall b{color:var(--accent);}
+
+  .filelist{display:grid; grid-template-columns:repeat(2,1fr); gap:12px;}
+  .filelist a{display:flex; align-items:center; gap:12px; background:rgba(255,255,255,.04); border:1px solid #2c2a26; border-radius:10px; padding:14px 16px; color:#EDEAE2;}
+  .filelist a:hover{border-color:#5a564f; text-decoration:none;}
+  .filelist .ix{font-weight:800; color:#E08A7E; font-size:13px; flex:0 0 auto;}
+  .filelist .nm{font-size:13.5px; line-height:1.4;}
+  .disclaimer{margin-top:30px; font-size:12.5px; color:#8A877F; border-top:1px solid #2c2a26; padding-top:18px;}
+
+  /* 对抗式验证·裁定卡 */
+  .verdicts{display:flex; flex-direction:column; gap:16px; margin-top:32px;}
+  .vcard{background:var(--panel); border:1px solid var(--line); border-radius:var(--r-card); overflow:hidden; transition:border-color .2s;}
+  .vcard.open{border-color:var(--line-2);}
+  .vhd{display:flex; align-items:center; gap:16px; padding:18px 22px; cursor:pointer;}
+  .vbadge{flex:0 0 auto; font-size:12px; font-weight:800; padding:6px 13px; border-radius:999px; white-space:nowrap;}
+  .vbadge.no{background:var(--accent); color:#fff;}
+  .vbadge.warn{background:#9c6b1f; color:#fff;}
+  .vclaim{flex:1 1 auto; font-size:15.5px; font-weight:700; line-height:1.45;}
+  .vchev{flex:0 0 auto; font-size:24px; color:var(--ink-faint); line-height:1; transition:transform .3s cubic-bezier(.16,1,.3,1);}
+  .vcard.open .vchev{transform:rotate(45deg); color:var(--accent);}
+  .vbody{max-height:0; overflow:hidden; transition:max-height .45s cubic-bezier(.16,1,.3,1);}
+  .vcard.open .vbody{max-height:1100px;}
+  .vbody-inner{padding:0 22px 20px;}
+  .vrow{padding:13px 0; border-top:1px solid var(--line);}
+  .vrow .vlab{display:inline-block; font-size:11px; font-weight:800; letter-spacing:.05em; color:var(--ink-faint); margin-bottom:5px;}
+  .vrow.pay .vlab{color:var(--accent);}
+  .vrow p{margin:0; font-size:13.5px; color:var(--ink-soft); line-height:1.65;}
+  /* 成立前提·可勾选对照清单 */
+  .chk-count{display:inline-block; font-size:11px; font-weight:800; color:var(--c-tc); background:#E7F0EC; padding:2px 9px; border-radius:999px; margin-left:6px; vertical-align:middle;}
+  ul.chk{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:9px;}
+  ul.chk li{display:flex; gap:11px; align-items:flex-start; cursor:pointer; font-size:13.5px; color:var(--ink-soft); line-height:1.55; user-select:none; transition:color .2s;}
+  ul.chk li .box{flex:0 0 auto; width:19px; height:19px; border:1.7px solid var(--line-2); border-radius:5px; margin-top:1px; position:relative; transition:all .2s; background:var(--paper);}
+  ul.chk li:hover .box{border-color:var(--c-tc);}
+  ul.chk li.on .box{background:var(--c-tc); border-color:var(--c-tc);}
+  ul.chk li.on .box::after{content:''; position:absolute; left:6px; top:2px; width:4.5px; height:9px; border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg);}
+  ul.chk li.on .t{color:var(--ink-faint); text-decoration:line-through; text-decoration-color:var(--line-2);}
+
+  @media(max-width:980px){.dotnav{display:none;}}
+  @media(max-width:820px){
+    .band{padding:64px 0;}
+    .grid.g2,.grid.g3,.grid.g4{grid-template-columns:1fr !important;}
+    .filelist{grid-template-columns:1fr;} .wrap{padding:0 20px;}
+    .toolbar .legend{margin-left:0 !important;}
+    .vhd{flex-wrap:wrap; gap:10px;} .vclaim{flex-basis:100%; order:3;}
+    .vcard.open .vbody{max-height:2200px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .rev{transition:none; opacity:1; transform:none;} html{scroll-behavior:auto;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="wrap">
+  <div class="brandmini"><span class="dotred"></span>组团土地政策 · 利益分析与博弈</div>
+  <div class="meta">城市更新组团政策研究课题组 · 研讨稿 · 2026.06</div>
+</div></div>
+<div class="progress" id="progress"></div>
+
+<nav class="dotnav" id="dotnav"></nav>
+
+<!-- 0 封面 -->
+<header id="cover" data-nav="封面">
+  <div class="bgwash"></div><div class="gridlines"></div>
+  <div class="wrap">
+    <span class="cover-tag rev">五份报告 · 一图读懂</span>
+    <h1 class="rev d1">综合化城市更新组团<br>土地利益分配与博弈</h1>
+    <p class="sub rev d2">对提出方"片区算大账、每个利益方都划算"设想的系统检验，及合规可行的分配框架建议。</p>
+    <div class="verdict rev d3">
+      <p>方向有内核，但"每个利益方都划算"在减量约束下不成立。</p>
+      <p class="small">它把一次土地收益的重新切分，当成了价值创造；市、区在弹性指标与土地净收益上是零和；区政府是垫资、出力、担风险最重、收益却被向上转移的一方。</p>
+    </div>
+    <div class="cover-foot rev d4">
+      <div class="stat"><b>5</b><span>整合报告</span></div>
+      <div class="sep"></div>
+      <div class="stat"><b>4</b><span>核心利益方</span></div>
+      <div class="sep"></div>
+      <div class="stat"><b>3</b><span>专题深挖</span></div>
+      <div class="sep"></div>
+      <div class="stat"><b>广深沪</b><span>合规做法对照</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- 1 导读 -->
+<section class="band" id="map" data-nav="导读">
+  <div class="wrap">
+    <div class="eyebrow rev">本演示整合的五份成果</div>
+    <h2 class="title rev">从一段微信讨论，到一套可上会的分析</h2>
+    <p class="lead rev">起点是提出方在课题组群里提出的"每个利益方都划算"资金平衡设想；落点是把它放进北京减量发展与土地财政的真实制度里逐项检验。</p>
+    <div class="grid g3 rev d1" style="margin-top:34px">
+      <div class="card"><div class="num">01</div><h3>研讨主报告 + 技术附件</h3><p>政策梳理、各方得失、批判性验证与分配模式建议，6.5 万字底稿支撑。</p></div>
+      <div class="card"><div class="num">02</div><h3>广深沪供地合规研究</h3><p>三市如何让前期主体合法拿地，对照北京组团通知第八条。</p></div>
+      <div class="card"><div class="num">03</div><h3>三份专题研究</h3><p>市区分账方案 · 弹性指标分配 · 既有债务与市场下行的深层矛盾。</p></div>
+    </div>
+    <div class="keycall rev d2" style="margin-top:24px">
+      争议焦点是组团通知<b>第八条②</b>：组团内不超过已更新既有规模 <b>30%</b> 的新增经营性用地，拟按市场价<b>协议出让给统筹主体</b>。它是全文创新性最强、也最受合规质疑的条款。
+    </div>
+  </div>
+</section>
+
+<!-- 2 提出方的设想 -->
+<section class="band alt" id="model" data-nav="设想">
+  <div class="wrap">
+    <div class="eyebrow rev">被检验的模型</div>
+    <h2 class="title rev">提出方"片区算大账"设想的四个抓手</h2>
+    <p class="lead rev">先客观转述、并肯定其合理内核：把组团当一个整体算账，用退地换集约，让该政府投的政府投。</p>
+    <div class="flow rev d1" style="margin-top:34px">
+      <div class="step"><div class="n">抓手一</div><h4>退地优先、不白干市政</h4><p>主体不代建道路地铁，改为多退可转居住用地的净地给政府，退地越多片区越集约。</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">抓手二</div><h4>政府收支两条线</h4><p>政府一边收退地的出让金与土地收益，一边投市政管线、园林绿化；项目方内部消化、少征地。</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">抓手三</div><h4>弹性指标按片区整体投放</h4><p>市政府放开核心区"不能增量"管控，按整片更新规模的 30% 给弹性指标，缺指标的核心区由市里全背。</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">抓手四</div><h4>市级提前计提收益</h4><p>市里提前计提核心区指标变现的土地收益，投入与回收持平即愿干；区里拿剩余收益、免交转让金、白得宅地。</p></div>
+    </div>
+    <div class="grid g3 rev d2" style="margin-top:26px">
+      <div class="card"><h3 class="accent">值得坚持</h3><p>片区算大账、用地集约的方向对，比单项目算账更高明。</p></div>
+      <div class="card"><h3 class="accent">值得坚持</h3><p>"该政府投的政府投"，符合城市更新条例授权，减少代建浪费。</p></div>
+      <div class="card"><h3 class="accent">值得坚持</h3><p>弹性指标按片区整体统筹投放的思路，方向是对的。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 核心利益博弈大图 -->
+<section class="band" id="game" data-nav="利益博弈">
+  <div class="wrap">
+    <div class="eyebrow rev">核心分析 · 动态图</div>
+    <h2 class="title rev">四方利益博弈：设想的"共赢"，与现实的"零和"</h2>
+    <p class="lead rev">切换两种情景，看同一套资源在四方之间怎么流动。要害在于：核心区弹性指标与土地净收益是一块固定的蛋糕，市里多拿一分，区里就少一分。</p>
+
+    <div class="toolbar rev d1" style="margin-top:28px">
+      <div class="toggle" id="gameToggle">
+        <button data-s="ideal" class="on">提出方设想 · 各方都划算</button>
+        <button data-s="real">现实制度账 · 零和</button>
+      </div>
+      <div class="legend" style="margin-left:auto">
+        <span><span class="swatch" style="background:var(--c-shi)"></span>市政府/市财政</span>
+        <span><span class="swatch" style="background:var(--c-qu)"></span>区政府/区财政</span>
+        <span><span class="swatch" style="background:var(--c-owner)"></span>原产权人</span>
+        <span><span class="swatch" style="background:var(--c-tc)"></span>统筹主体</span>
+        <span><span class="swatch" style="background:var(--c-pool)"></span>片区价值池</span>
+      </div>
+    </div>
+
+    <div class="grid g2 rev d2" style="grid-template-columns:1.5fr 1fr; align-items:stretch">
+      <div class="chart"><div id="gameChart" class="ec" style="height:480px"></div></div>
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <div class="chart" style="padding:16px 18px"><div id="zsumChart" class="ec" style="height:210px"></div>
+          <div class="cap">情景为"现实"时：市级每提前计提一块核心区指标收益，区级就等额减少。</div>
+        </div>
+        <div class="keycall" id="gameNote">
+          <b>设想视角：</b>退地集约、政府收支两条线，看起来各方都得益，蛋糕似乎被做大。
+        </div>
+      </div>
+    </div>
+    <p class="cap rev"><b style="color:var(--accent)">悬停任一节点</b>，可展开该方的"得 / 失 / 核心诉求 / 否决线"。连线粗细表示资源/收益的相对流量，箭头为流向；线条标签为示意，非精确金额。</p>
+  </div>
+</section>
+
+<!-- 4 价值创造 vs 再分配 -->
+<section class="band alt" id="value" data-nav="价值分析">
+  <div class="wrap">
+    <div class="eyebrow rev">价值从哪来</div>
+    <h2 class="title rev">真正新增的价值很小，大头只是存量再切分</h2>
+    <p class="lead rev">在减量发展、总量封顶下，核心区指标的高价值是供给被行政锁死、楼面价又最高造成的稀缺租金，不是这套模型创造出来的。</p>
+    <div class="grid g2 rev d1" style="grid-template-columns:1.3fr 1fr; margin-top:30px; align-items:center">
+      <div class="chart"><div id="valueChart" class="ec" style="height:380px"></div></div>
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <div class="card"><h3>真正的"新蛋糕"</h3><p>只有两小块且是慢变量、非现金：一是退地减量带来的用地集约，二是不白干市政省下的代建浪费。</p></div>
+        <div class="card"><h3 class="accent">被当成蛋糕的大头</h3><p>核心区弹性指标的稀缺租金 + 土地净收益，本质是存量价值的重新切分，不是新创造。</p></div>
+        <div class="keycall">测算还有<b>重复计算</b>："退地出让金补缴"是毛额，"土地收益"是净额，二者并列相加须按净额重算。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 各方得失矩阵 -->
+<section class="band" id="parties" data-nav="各方得失">
+  <div class="wrap">
+    <div class="eyebrow rev">各方的关切与考量</div>
+    <h2 class="title rev">四方得失矩阵：谁得益、谁买单</h2>
+    <p class="lead rev">区分"设想声称的得益"与"现行制度下能否真正兑现"。区政府一行高亮。</p>
+    <div class="rev d1" style="margin-top:28px; overflow-x:auto">
+      <table class="matrix">
+        <thead><tr><th style="width:14%">利益方</th><th style="width:27%">得（声称/可兑现）</th><th style="width:27%">失 / 成本</th><th style="width:18%">核心诉求</th><th style="width:14%">净判断</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="party"><span class="swatch" style="background:var(--c-shi)"></span>市政府<br>市财政</td>
+            <td>用地集约、减量达标、核心区品质（均慢变量、非现金）</td>
+            <td>让渡全市最贵的稀缺规划配额；放开核心区涉中央批复权限；市场冲击与合规风险</td>
+            <td>不破减量底线、不出乱子、收支大体平衡即愿干</td>
+            <td class="net mix">谨慎</td>
+          </tr>
+          <tr class="focus">
+            <td class="party"><span class="swatch" style="background:var(--c-qu)"></span>区政府<br>区财政</td>
+            <td>设想的"剩余收益/不交转让金/白得宅地/30%指标"<b>多数不成立或本就是区的钱</b></td>
+            <td>征拆收储垫资在先；土地收益被向上计提；当期现金流时序错配</td>
+            <td>垫付成本优先足额回本 + 净收益保留主体份额 + 对价可锁定</td>
+            <td class="net neg">净付出方</td>
+          </tr>
+          <tr>
+            <td class="party"><span class="swatch" style="background:var(--c-owner)"></span>原产权人<br>物业权利人</td>
+            <td>20% 增量按补地价协议、安置或收购补偿、5 年过渡</td>
+            <td>让渡物权拿的是成本 + 微利，增值归政府，与高地价预期落差大</td>
+            <td>足额补偿安置、用足存量激励</td>
+            <td class="net mix">有限得益</td>
+          </tr>
+          <tr>
+            <td class="party"><span class="swatch" style="background:var(--c-tc)"></span>统筹主体<br>社会资本</td>
+            <td>30% 协议开发权（合规存疑）、片区运营现金流</td>
+            <td>30% 外仍须招拍挂；前期垫资回收无保障；"谁干活谁不得利"</td>
+            <td>竞争前置能进、回报可计算、政策稳定</td>
+            <td class="net mix">取决条件</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 5b 对抗式验证三件套 -->
+<section class="band" id="verify" data-nav="对抗式验证">
+  <div class="wrap">
+    <div class="eyebrow rev">压力测试 · 对抗式</div>
+    <h2 class="title rev">对抗式验证三件套：把核心判断往死里证伪</h2>
+    <p class="lead rev">对三条最关键的主张做对抗式检验，默认它有问题、努力证伪，只有证据充分才判成立。点开每张卡，看裁定、谁实际买单、最强反驳与成立前提。</p>
+    <div class="verdicts rev d1">
+
+      <article class="vcard open">
+        <div class="vhd"><span class="vbadge no">不成立 · 置信度高</span>
+          <div class="vclaim">主张一：在减量与总量约束下，"退地优先 + 放开核心区指标 + 收支两条线 + 市里提前计提"，能让各方都受益、经济账能闭合。</div>
+          <span class="vchev">+</span></div>
+        <div class="vbody"><div class="vbody-inner">
+          <div class="vrow pay"><span class="vlab">谁实际买单</span><p>最终净付出方是区政府。区出钱（前置征拆安置垫资、市政成本）、出力（产权谈判、退地腾退）、担风险（去化、垫资现金流、变现违规），却被设计为把本属区级主力财源的核心区土地净收益，向市级"提前计提"上移。原产权人、统筹主体是次级隐性付出方。</p></div>
+          <div class="vrow"><span class="vlab">最强反驳</span><p>市区在"弹性指标价值 + 土地收益"上严格零和：市里每提前计提一块，区里就少同等一块。模型真正新增的价值只有"减量集约 + 省代建"两小块慢变量、非现金，量级远不够让人人都更好；而最肥的 30% 增量协议变现通道本身三重抵触上位法、可能违法不可执行。蛋糕没做大，只是被重切，还把最该得的区切走了。</p></div>
+          <div class="vrow chk-row"><span class="vlab">成立的前提 · 勾选对照 <span class="chk-count"></span></span>
+            <ul class="chk">
+              <li><span class="box"></span><span class="t">分配标的换轨：只分政府净收益的增量，区垫付成本优先足额回本加息</span></li>
+              <li><span class="box"></span><span class="t">变现通道先做合规：竞争前置选主体，协议出让限法定窄情形</span></li>
+              <li><span class="box"></span><span class="t">回报重构：前期成本据实补偿 + 存量运营现金流 + 定向自持</span></li>
+              <li><span class="box"></span><span class="t">对区的对价用多年期财政预算锁定</span></li>
+            </ul>
+          </div>
+        </div></div>
+      </article>
+
+      <article class="vcard">
+        <div class="vhd"><span class="vbadge no">突破红线 · 置信度高</span>
+          <div class="vclaim">主张二：第八条②"30% 新增经营性用地按市场价协议出让给统筹主体 + 市里提前计提"，合规上站得住。</div>
+          <span class="vchev">+</span></div>
+        <div class="vbody"><div class="vbody-inner">
+          <div class="vrow pay"><span class="vlab">谁实际买单</span><p>区与原产权人是真实付出者；市级和统筹主体名义受益，但收益多不可兑现。区"赔了夫人又折兵"，被前置抽走最肥一块，而让渡的增量收益、其变现通道本身可能违规不可执行。</p></div>
+          <div class="vrow"><span class="vlab">最强反驳</span><p>30% 撞《民法典》347 条"经营性用地应公开竞价"这一法律位阶的独立强制要件。"经公示无其他意向用地者"只能规避"两个以上意向人"触发条款，根本不能豁免"经营性应竞价"本身。这块价值在合规框架内无法以协议落地，"市里提前计提"就是建立在不可执行收益上的空头支票。价格评估再合规也救不了程序违法，这是给市领导汇报时第一刀就会被砍倒的点。</p></div>
+          <div class="vrow chk-row"><span class="vlab">成立的前提 · 勾选对照 <span class="chk-count"></span></span>
+            <ul class="chk">
+              <li><span class="box"></span><span class="t">把竞争前置到公开遴选统筹 / 实施主体</span></li>
+              <li><span class="box"></span><span class="t">新增经营性用地原则上走招拍挂</span></li>
+              <li><span class="box"></span><span class="t">确需协议的，限公益 / 风貌 / 定向安置 / 重大产业自用，经市政府个案授权、限非经营性用途</span></li>
+              <li><span class="box"></span><span class="t">放开核心区"不能增量"须中央或更高层级授权，市级不得单方突破</span></li>
+            </ul>
+          </div>
+        </div></div>
+      </article>
+
+      <article class="vcard">
+        <div class="vhd"><span class="vbadge warn">现状不可控 · 须装防火墙</span>
+          <div class="vclaim">主张三：核心区集中放开增量、协议供地的市场冲击与政策套利（市领导之忧），在现行设计下可控。</div>
+          <span class="vchev">+</span></div>
+        <div class="vbody"><div class="vbody-inner">
+          <div class="vrow pay"><span class="vlab">谁实际买单</span><p>典型的"收益私人化、风险公共化"。套利收益被统筹主体/社会资本获取；失控代价由市政府（合规与政治责任）+ 区政府（垫资与去化风险）+ 土地市场秩序共同承担。被旁路的公开市场土地收益，本应进区级分账。</p></div>
+          <div class="vrow"><span class="vlab">最强反驳</span><p>套利根源不在"价格被低估"，而在"竞价程序被旁路"。哪怕协议价等于评估价，统筹主体不经公开竞争即锁定核心区最稀缺增量，本身就是把可竞争的稀缺资源以非竞争方式配置，是套利与寻租的制度温床，地价规则根本解决不了。只要保留"普适 30% 协议出让给统筹主体"，冲击与套利就压不下去。</p></div>
+          <div class="vrow chk-row"><span class="vlab">成立的前提 · 三道防火墙（勾选对照） <span class="chk-count"></span></span>
+            <ul class="chk">
+              <li><span class="box"></span><span class="t">防火墙一：竞争前置选主体，斩断一二级联动</span></li>
+              <li><span class="box"></span><span class="t">防火墙二：经营性增量走招拍挂，协议仅限特定情形 + 市政府个案授权</span></li>
+              <li><span class="box"></span><span class="t">防火墙三：弹性指标分时序、限额、分区位投放，禁核心区一次性集中放量</span></li>
+            </ul>
+          </div>
+        </div></div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- 6 区政府为何"要疯了" -->
+<section class="band alt" id="district" data-nav="区财政">
+  <div class="wrap">
+    <div class="eyebrow rev">回答核心追问</div>
+    <h2 class="title rev">区政府的收益到底是什么？为何"区里要疯了"</h2>
+    <p class="lead rev">北京土地出让收入压倒性留在区级、是区的主力财源，区又是收储垫资的责任方。设想许诺区里的得益，逐项拆解多数站不住。</p>
+    <div class="grid g2 rev d1" style="grid-template-columns:.85fr 1.15fr; margin-top:30px; align-items:center">
+      <div class="chart"><div id="fenzhangChart" class="ec" style="height:340px"></div>
+        <div class="cap" style="padding:0 18px 16px">政府性基金（土地收入主口径）市区分布示意，约 72% 留区级。<b>年度与口径为公开口径估算。</b></div>
+      </div>
+      <div class="grid g2" style="gap:14px">
+        <div class="card"><h3 class="accent">①"拿走剩余收益"</h3><p>市里先计提后，剩的是被削掉大头的余额，对区是净损失。</p></div>
+        <div class="card"><h3 class="accent">②"不交土地转让金"</h3><p>出让金本就进区级基金、是主力财源，不交不是减负是断财源。</p></div>
+        <div class="card"><h3 class="accent">③"白得一块宅地"</h3><p>收储拆迁成本由区垫付；能否变现取决于能否转宅地准销售，否则只能做绿地。</p></div>
+        <div class="card"><h3 class="accent">④弹性指标</h3><p>核心区指标全市最贵，设计成"市里全背并提前计提"，等于把最高价值从区里转移走。</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 合规红线 -->
+<section class="band" id="compliance" data-nav="合规红线">
+  <div class="wrap">
+    <div class="eyebrow rev">向市领导汇报的第一刀</div>
+    <h2 class="title rev">第八条②撞上三条上位法</h2>
+    <p class="lead rev">"经公示无其他意向用地者即协议给统筹主体"，论证强度弱于广深沪任何一条，且被视为一二级联动套利。</p>
+    <div class="clash rev d1" style="margin-top:34px">
+      <div class="center">
+        <b>第八条②</b>
+        <p>不超过已更新既有规模 30% 的新增经营性用地，按市场价协议出让给统筹主体</p>
+      </div>
+      <div class="vs">撞</div>
+      <div class="laws">
+        <div class="law"><b>《民法典》第 347 条</b>经营性用地及同一土地两个以上意向用地者，应招拍挂公开竞价。</div>
+        <div class="law"><b>《北京市城市更新条例》第 49 条</b>重新配置的经营性用地，应依法招标拍卖挂牌。</div>
+        <div class="law"><b>原国土资源部令第 21 号</b>协议出让的法定例外，不含"把增量协议给统筹主体"。</div>
+      </div>
+    </div>
+    <div class="keycall rev d2" style="margin-top:24px">市领导之忧并非空穴：核心区一次性放开增量、协议低价承接，会扰乱周边招拍挂价格发现，并制造<b>低价协议拿地的价差套利</b>与规模指标寻租空间。</div>
+  </div>
+</section>
+
+<!-- 8 广深沪对照 -->
+<section class="band alt" id="cities" data-nav="广深沪">
+  <div class="wrap">
+    <div class="eyebrow rev">他山之石 · 已核证</div>
+    <h2 class="title rev">广深沪如何让前期主体合法拿地</h2>
+    <p class="lead rev">三市没有一个是"把增量直接协议给做前期的统筹主体"，各走一条合规路。</p>
+    <div class="citycols rev d1" style="margin-top:30px">
+      <div class="city sz">
+        <div class="hd">深圳</div>
+        <div class="bd">
+          <div class="row"><div class="lab">机制</div><div class="val">单一权利主体归集后协议出让</div></div>
+          <div class="row"><div class="lab">法理</div><div class="val">先归集地块全部权利，属"原权利人自我更新"，不落入两个以上意向用地者</div></div>
+          <div class="row"><div class="lab">靠什么</div><div class="val accent">经济特区立法变通权 · 北京没有</div><div class="doc">《深圳经济特区城市更新条例》第28/44条</div></div>
+        </div>
+      </div>
+      <div class="city gz">
+        <div class="hd">广州</div>
+        <div class="bd">
+          <div class="row"><div class="lab">机制</div><div class="val">做地与收储分离 + 竞争性准入公开择优选合作单位</div></div>
+          <div class="row"><div class="lab">法理</div><div class="val">做地主体只领收储补偿，开发权走净地公开出让，一二级真分离</div></div>
+          <div class="row"><div class="lab">协议口径</div><div class="val">仅限集体土地、合作改造的窄场景</div><div class="doc">城中村改造条例第29条 · 穗府办函〔2023〕12号</div></div>
+        </div>
+      </div>
+      <div class="city sh">
+        <div class="hd">上海</div>
+        <div class="bd">
+          <div class="row"><div class="lab">机制</div><div class="val">协议情形法定 + 市政府逐案同意 + 收储再供应兜底</div></div>
+          <div class="row"><div class="lab">法理</div><div class="val">协议限两旧一村、风貌保护等法定窄情形；商品住宅强制收储后招拍挂</div></div>
+          <div class="row"><div class="lab">配套</div><div class="val">存量补地价处理既有合法权属</div><div class="doc">沪规划资源更〔2025〕281号 · 条例第41条</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="bj-take rev d2">
+      <b>对北京最稳的一条：</b>把竞争<span class="accent2">前置到公开遴选统筹/实施主体</span>，增量仍走招拍挂或做地，<span class="accent2">协议只留给法定窄情形并逐案授权</span>。第八条①（既有 + 20% 补地价给原物业权利人）风险低可保留；真正要改的是第八条②的"普惠 30% 协议给统筹主体"。
+    </div>
+  </div>
+</section>
+
+<!-- 9 弹性指标稀缺 -->
+<section class="band" id="indicator" data-nav="弹性指标">
+  <div class="wrap">
+    <div class="eyebrow rev">减量语境</div>
+    <h2 class="title rev">核心区一平米指标，为何是全市最贵的稀缺品</h2>
+    <p class="lead rev">东西城建设规模经中央批复不增反降，核心区增量被行政锁死；楼面价又最高。两头叠加，单位指标的稀缺租金全市最高。</p>
+    <div class="grid g2 rev d1" style="grid-template-columns:1.1fr .9fr; margin-top:30px; align-items:center">
+      <div class="chart"><div id="loumianChart" class="ec" style="height:330px"></div>
+        <div class="cap" style="padding:0 18px 16px">2025 年核心区地块楼面价约为全市宅地均价的两倍。<b>数据为公开口径估算。</b></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="card"><h3>分时序、限额投放</h3><p>指标与更新进度挂钩，达一节点放一档，不搞一次性整片 30%。</p></div>
+        <div class="card"><h3>影子价 + 市区共管</h3><p>建分区分用途指标影子价表，核心区单列、个案审定，对价清楚可审计，不搞市里单方提前计提。</p></div>
+        <div class="card"><h3>用不完可换钱</h3><p>区里结余指标可结转、按影子价向市级换钱或换资源，避免占而不用。</p></div>
+        <div class="k">制度出处：建筑规模指标流量池（京规自发〔2024〕317号，为公开口径估算）。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 债务 x 市场下行 -->
+<section class="band alt" id="debt" data-nav="债务矛盾">
+  <div class="wrap">
+    <div class="eyebrow rev">最硬的一题</div>
+    <h2 class="title rev">既有债务 × 市场下行：被分流的不是"还债"，是区级当期现金流</h2>
+    <p class="lead rev">北京是首批隐债清零试点，没有违约之忧；但在土地出让连续四年下行、买方只剩央国企的市场里，区"垫资在前、回笼在后、还本刚性"的错配真实存在。协议供地与弹性指标，正把本应进招拍挂的稀缺资源先占走。</p>
+    <div class="grid g2 rev d1" style="grid-template-columns:1.2fr .8fr; margin-top:30px; align-items:center">
+      <div class="chart"><div id="landRevChart" class="ec" style="height:340px"></div>
+        <div class="cap" style="padding:0 18px 16px">全国国有土地使用权出让收入，2021 峰值 8.71 万亿 → 2025 约 4.15 万亿，四年降约 52%。来源：财政部决算/月报转引，为公开口径估算。</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="card"><h3 class="accent">争夺同一批稀缺资源</h3><p>减量下增量是零和，一块给了协议出让，就少一块进招拍挂的化债池子。</p></div>
+        <div class="card"><h3 class="accent">优质地块被前置锁定</h3><p>统筹倾向把"肥地"纳入更新打包，恰是招拍挂市场最能即时变现的地。</p></div>
+        <div class="card"><h3>缓解的牛鼻子</h3><p>化债保收入地块优先招拍挂；弹性指标与存量待出让地块挂钩对冲；用足土储专项债收存量闲置地。</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 对策路径 -->
+<section class="band" id="path" data-nav="可行路径">
+  <div class="wrap">
+    <div class="eyebrow rev">合规前提下的分配框架</div>
+    <h2 class="title rev">更可行的路径：把"共赢"建立在合规与对价之上</h2>
+    <p class="lead rev">不追求"人人比现状多拿"，而追求"出钱出力担风险的一方优先回本、各方按真实贡献分净收益、市场不被扰乱"。</p>
+    <div class="flow rev d1" style="margin-top:32px">
+      <div class="step"><div class="n">一</div><h4>竞争前置选主体</h4><p>带方案公开遴选统筹/实施主体，不竞地价、不裸拍增量。</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">二</div><h4>增量走招拍挂/做地</h4><p>新增经营性原则上招拍挂；协议只留法定窄情形并逐案授权。</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">三</div><h4>回报三块重构</h4><p>前期成本据实补偿 + 运营现金流（REITs退出）+ 定向自持协议供地，均不踩联动红线。</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">四</div><h4>指标分时序共管</h4><p>分档投放、影子价对价、市区共管、用不完可换钱。</p></div>
+    </div>
+    <div class="grid g3 rev d2" style="margin-top:26px">
+      <div class="card"><h3>区现金流三件套兜底</h3><p>垫付成本优先足额回本加息 → 市级对价多年期预算锁定 → 区级可量化基线触发的否决权。</p></div>
+      <div class="card"><h3>分账标的换轨</h3><p>只分政府土地净收益、只就增量部分；基准内区保本，基准上超额累进留区。</p></div>
+      <div class="card"><h3>分类推进</h3><p>发展驱动型 / 混合平衡型 / 公益底线型，三型差异化，不一概宣称都划算。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 结论 + 文件 -->
+<section class="band dark" id="closing" data-nav="结论">
+  <div class="wrap">
+    <div class="eyebrow rev">一句话结论</div>
+    <h2 class="title rev" style="max-width:24ch">最稳的不是"协议给统筹主体"，而是"竞争前置选主体 + 增量走招拍挂，协议只留法定窄情形"。</h2>
+    <p class="lead rev" style="color:#B8B4AA">把"市里提前计提"换成"等值对价分成"，把"放开指标=不花钱"如实定性为"让渡高价值规划配额"。两道高层关（招拍挂授权、核心区授权）须市领导先定调。</p>
+
+    <p class="disclaimer rev">说明：本演示用于政策研讨交流。部分财政数字、文号、比例为公开资料检索估算，引用前请以官方口径为准。</p>
+  </div>
+</section>
+
+<script>
+const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const INK='#1B1A17', SOFT='#57544D', FAINT='#8A877F', LINE='#E3DFD6';
+const C={shi:'#3F5A73',qu:'#B23A2E',owner:'#BE8A2C',tc:'#3E7C66',pool:'#6A6357',accent:'#B23A2E'};
+const FONT='"PingFang SC","Microsoft YaHei","Source Han Sans SC",sans-serif';
+
+/* ---------- 右侧点导航 + 进度 + scrollspy ---------- */
+const secs = [...document.querySelectorAll('[data-nav]')];
+const dotnav = document.getElementById('dotnav');
+secs.forEach((s,i)=>{
+  const a=document.createElement('a'); a.href='#'+ (s.id||('s'+i));
+  a.innerHTML='<span class="tip">'+s.dataset.nav+'</span>';
+  dotnav.appendChild(a);
+});
+const dots=[...dotnav.children];
+const prog=document.getElementById('progress');
+const spy=new IntersectionObserver((es)=>{
+  es.forEach(e=>{ if(e.isIntersecting){ const i=secs.indexOf(e.target);
+    dots.forEach((d,j)=>d.classList.toggle('on', j===i)); }});
+},{rootMargin:'-45% 0px -50% 0px'});
+secs.forEach(s=>spy.observe(s));
+// 进度条：用 IntersectionObserver 估算，不用 scroll 监听
+const docEl=document.documentElement;
+const progObs=new IntersectionObserver(()=>{},{});
+function updProg(){ const h=docEl.scrollHeight-docEl.clientHeight; prog.style.width=Math.min(100,(docEl.scrollTop/h)*100)+'%'; }
+// 仅在交互时轻量更新（rAF 节流，非 scroll 重渲染 React）
+let ticking=false;
+document.addEventListener('scroll',()=>{ if(!ticking){requestAnimationFrame(()=>{updProg();ticking=false;});ticking=true;} },{passive:true});
+updProg();
+
+/* ---------- 揭示动画 ---------- */
+const revealer=new IntersectionObserver((es)=>{
+  es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); revealer.unobserve(e.target);} });
+},{threshold:.12});
+document.querySelectorAll('.rev').forEach(el=>{ if(REDUCE){el.classList.add('in');} else revealer.observe(el); });
+
+/* ---------- 图表懒初始化 ---------- */
+const charts={};
+function lazyChart(id, build){
+  const el=document.getElementById(id); if(!el) return;
+  const io=new IntersectionObserver((es)=>{
+    es.forEach(e=>{ if(e.isIntersecting && !charts[id]){
+      charts[id]=echarts.init(el,null,{renderer:'canvas'}); build(charts[id]);
+      const ro=new ResizeObserver(()=>{ if(charts[id]) charts[id].resize(); });
+      ro.observe(el.parentElement||el);
+      io.unobserve(e.target);
+    } });
+  },{threshold:.2});
+  io.observe(el);
+}
+window.addEventListener('resize',()=>{ Object.values(charts).forEach(c=>c&&c.resize()); });
+const ANIM = !REDUCE;
+const baseText={color:SOFT, fontFamily:FONT};
+
+/* ===== 3. 利益博弈图（核心，可切换） ===== */
+const gameNodes=[
+  {name:'市政府/市财政', x:300, y:55,  itemStyle:{color:C.shi}, symbolSize:62, label:{color:'#fff'},
+   dd:{c:C.shi, role:'出最稀缺的规划配额',
+     gain:'用地集约·减量达标；核心区品质提升；用足中央资金（部分）',
+     cost:'放开核心区冲击总规权威与中央批复刚性；被认定一二级联动违规风险；市级统筹指标被一次性透支',
+     demand:'守住总规权威与债务安全两条红线；以"放开管控+投放指标+承担缺口+市政投资"为对价，合规分享增量收益',
+     red:'触碰中央批复、突破上位法、构成一二级联动套利'}},
+  {name:'片区价值池\n弹性指标·土地收益', x:300, y:235, itemStyle:{color:C.pool}, symbolSize:78, label:{color:'#fff'},
+   dd:{c:C.pool, kind:'pool', role:'被四方争夺的"固定蛋糕"',
+     gain:'核心区弹性指标的稀缺租金 + 土地净收益',
+     cost:'减量双控 + 核心区中央批复锁死，供给垂直、价格最高',
+     demand:'本质是存量价值的再切分，不是新创造',
+     red:'市多拿一分 = 区少一分，零和'}},
+  {name:'区政府/区财政', x:90,  y:410, itemStyle:{color:C.qu}, symbolSize:70, label:{color:'#fff'},
+   dd:{c:C.qu, role:'垫资·出力·担风险最重',
+     gain:'设想的"剩余收益/不交转让金/白得宅地/30%指标"多数不成立或本就是区的钱',
+     cost:'征拆收储垫资在先；土地净收益被向上计提；当期现金流时序错配；变现通道违规风险',
+     demand:'垫付成本优先足额回本 + 净收益保留主体份额 + 对价多年期可锁定',
+     red:'把本属区的主力财源上移，却让区背违规与去化风险（"区里要疯了"的根因）'}},
+  {name:'原产权人', x:300, y:415, itemStyle:{color:C.owner}, symbolSize:54, label:{color:'#fff'},
+   dd:{c:C.owner, role:'让渡物权的一方',
+     gain:'20% 增量按补地价协议；安置或收购补偿；5 年过渡',
+     cost:'让渡物权只拿"成本+约8%微利"，增值归政府；干完前期，30%增量仍须裸拍',
+     demand:'足额补偿安置、用足存量激励、分享增值',
+     red:'补偿不足额、增值被独占而自身只拿成本'}},
+  {name:'统筹主体', x:510, y:235, itemStyle:{color:C.tc}, symbolSize:58, label:{color:'#fff'},
+   dd:{c:C.tc, role:'干前期最重活的一方',
+     gain:'30% 协议开发权（合规存疑）；片区运营现金流',
+     cost:'30% 之外仍须招拍挂；前期重投入、后端不确定；"谁干活谁不得利"',
+     demand:'竞争前置能进、回报可计算、政策稳定；回报转向运营现金流',
+     red:'干完前期被不担成本者在公开竞标中摘桃；政策不稳定'}},
+];
+function edge(a,b,val,txt,color,dash){return{source:a,target:b,value:val,
+  lineStyle:{width:Math.max(1.2,val/9),color:color,opacity:.62,curveness:.12,type:dash?'dashed':'solid'},
+  label:{show:true,formatter:txt,fontSize:11,color:SOFT}};}
+const EDGES={
+  ideal:[
+    edge('原产权人','片区价值池\n弹性指标·土地收益',30,'退地/让渡',C.owner),
+    edge('市政府/市财政','片区价值池\n弹性指标·土地收益',34,'放开指标',C.shi),
+    edge('区政府/区财政','片区价值池\n弹性指标·土地收益',24,'收储垫资',C.qu),
+    edge('片区价值池\n弹性指标·土地收益','区政府/区财政',30,'剩余收益+宅地',C.tc),
+    edge('片区价值池\n弹性指标·土地收益','市政府/市财政',20,'计提收益',C.tc),
+    edge('片区价值池\n弹性指标·土地收益','统筹主体',28,'30%开发权',C.tc),
+  ],
+  real:[
+    edge('原产权人','片区价值池\n弹性指标·土地收益',26,'让渡(拿成本+微利)',C.owner),
+    edge('区政府/区财政','片区价值池\n弹性指标·土地收益',40,'垫资+征拆成本',C.qu),
+    edge('片区价值池\n弹性指标·土地收益','市政府/市财政',46,'提前计提(大头上移)',C.accent),
+    edge('片区价值池\n弹性指标·土地收益','区政府/区财政',12,'剩余很少',C.qu,true),
+    edge('片区价值池\n弹性指标·土地收益','统筹主体',30,'协议开发权(合规存疑)',C.tc),
+  ]
+};
+function fmtNodeTip(p){
+  if(p.dataType!=='node' || !p.data.dd) return '';
+  const d=p.data.dd; const nm=(p.data.name||'').replace('\n','·');
+  const row=(lab,val,col)=>`<div style="padding:7px 0;border-top:1px solid #EEEAE1"><div style="font-size:10.5px;font-weight:800;letter-spacing:.04em;color:${col};margin-bottom:3px">${lab}</div><div style="font-size:12px;line-height:1.55;color:#3a382f">${val}</div></div>`;
+  const head=`<div style="display:flex;align-items:center;gap:8px;padding:1px 0 7px"><span style="width:10px;height:10px;border-radius:3px;background:${d.c}"></span><b style="font-size:14px;color:#1B1A17">${nm}</b></div><div style="font-size:11px;color:#8A877F;margin-bottom:2px">${d.role}</div>`;
+  let rows;
+  if(d.kind==='pool'){ rows=row('是什么',d.gain,'#6A6357')+row('为何最贵',d.cost,'#6A6357')+row('本质',d.demand,'#B23A2E')+row('要害',d.red,'#B23A2E'); }
+  else { rows=row('得',d.gain,'#3E7C66')+row('失 / 成本',d.cost,'#B23A2E')+row('核心诉求',d.demand,'#3F5A73')+row('否决线',d.red,'#B23A2E'); }
+  return `<div style="max-width:330px;white-space:normal;font-family:${FONT}">${head}${rows}</div>`;
+}
+function gameOption(scene){
+  return {
+    animationDuration: ANIM?700:0, animationDurationUpdate: ANIM?700:0,
+    textStyle:baseText,
+    tooltip:{show:true, trigger:'item', enterable:false, appendToBody:true, backgroundColor:'#fff',
+      borderColor:'#E3DFD6', borderWidth:1, padding:[12,14,12,14], transitionDuration:0.2,
+      extraCssText:'box-shadow:0 14px 44px rgba(0,0,0,.16);border-radius:12px;max-width:340px;', formatter:fmtNodeTip},
+    series:[{
+      type:'graph', layout:'none', coordinateSystem:null,
+      roam:false, label:{show:true,fontSize:11.5,fontWeight:700,lineHeight:14},
+      edgeSymbol:['none','arrow'], edgeSymbolSize:9,
+      data:gameNodes, links:EDGES[scene],
+      emphasis:{focus:'adjacency', lineStyle:{opacity:.9}}
+    }]
+  };
+}
+lazyChart('gameChart', c=>{ c.setOption(gameOption('ideal')); });
+
+/* 零和小图 */
+function zsumOption(scene){
+  const real = scene==='real';
+  return {
+    animationDuration: ANIM?600:0, textStyle:baseText,
+    grid:{left:64,right:24,top:30,bottom:24},
+    title:{text: real?'弹性指标价值 · 谁拿走':'弹性指标价值 · 设想分配', left:0, top:0, textStyle:{fontSize:13,color:INK,fontWeight:700}},
+    xAxis:{type:'value', max:100, axisLabel:{formatter:'{value}',color:FAINT}, splitLine:{lineStyle:{color:LINE}}},
+    yAxis:{type:'category', data:['市级','区级'], axisLine:{lineStyle:{color:LINE}}, axisLabel:{color:SOFT,fontWeight:700}},
+    series:[{type:'bar', barWidth:26, data:[
+      {value: real?70:35, itemStyle:{color:C.shi}},
+      {value: real?30:65, itemStyle:{color:C.qu}}
+    ], label:{show:true,position:'right',formatter:'{c}%',color:SOFT,fontWeight:700}}]
+  };
+}
+lazyChart('zsumChart', c=>{ c.setOption(zsumOption('ideal')); });
+
+/* 切换 */
+const noteEl=document.getElementById('gameNote');
+document.getElementById('gameToggle').addEventListener('click',(e)=>{
+  const btn=e.target.closest('button'); if(!btn) return;
+  [...e.currentTarget.children].forEach(b=>b.classList.toggle('on', b===btn));
+  const s=btn.dataset.s;
+  if(charts['gameChart']) charts['gameChart'].setOption(gameOption(s),{notMerge:true});
+  if(charts['zsumChart']) charts['zsumChart'].setOption(zsumOption(s),{notMerge:true});
+  noteEl.innerHTML = s==='real'
+    ? '<b>现实视角：</b>蛋糕没变大，只是被重切。市级提前计提把核心区指标的最高价值向上移走，区级垫资在先、所得在后且更少，成为净付出方。'
+    : '<b>设想视角：</b>退地集约、政府收支两条线，看起来各方都得益，蛋糕似乎被做大。';
+});
+
+/* ===== 4. 价值创造 vs 再分配（瀑布近似） ===== */
+lazyChart('valueChart', c=>{
+  c.setOption({
+    animationDuration:ANIM?800:0, textStyle:baseText,
+    grid:{left:8,right:20,top:36,bottom:60, containLabel:true},
+    title:{text:'蛋糕没做大，只是被重切（示意）',left:0,top:0,textStyle:{fontSize:13,color:INK,fontWeight:700}},
+    xAxis:{type:'category', data:['用地集约\n(新增·慢)','省代建浪费\n(新增·小)','弹性指标\n稀缺租金','土地净收益','= 看似的\n总盘子'],
+      axisLabel:{color:SOFT,fontSize:11,lineHeight:14,interval:0}, axisLine:{lineStyle:{color:LINE}}},
+    yAxis:{type:'value', axisLabel:{color:FAINT}, splitLine:{lineStyle:{color:LINE}}},
+    series:[
+      {name:'垫底',type:'bar',stack:'t',itemStyle:{color:'transparent'},emphasis:{disabled:true},
+       data:[0,12,22,52,0]},
+      {name:'值',type:'bar',stack:'t',barWidth:46,
+       data:[
+        {value:12,itemStyle:{color:C.tc}},
+        {value:10,itemStyle:{color:C.tc}},
+        {value:30,itemStyle:{color:C.accent}},
+        {value:40,itemStyle:{color:C.pool}},
+        {value:92,itemStyle:{color:INK}}
+       ],
+       label:{show:true,position:'top',formatter:(p)=>p.dataIndex===4?'再分配为主':'',color:SOFT,fontWeight:700}}
+    ]
+  });
+});
+
+/* ===== 6. 市区分账 donut ===== */
+lazyChart('fenzhangChart', c=>{
+  c.setOption({
+    animationDuration:ANIM?800:0, textStyle:baseText,
+    title:[{text:'≈72%',left:'center',top:'40%',textStyle:{fontSize:34,color:C.qu,fontWeight:800}},
+           {text:'留区级',left:'center',top:'56%',textStyle:{fontSize:13,color:SOFT,fontWeight:700}}],
+    tooltip:{trigger:'item',formatter:'{b}: 约{c}%'},
+    legend:{bottom:0,textStyle:{color:SOFT},icon:'roundRect'},
+    series:[{type:'pie',radius:['58%','82%'],center:['50%','46%'],avoidLabelOverlap:false,
+      label:{show:false}, labelLine:{show:false},
+      data:[
+        {value:72,name:'区级',itemStyle:{color:C.qu}},
+        {value:28,name:'市级',itemStyle:{color:C.shi}}
+      ]}]
+  });
+});
+
+/* ===== 9. 楼面价 bar ===== */
+lazyChart('loumianChart', c=>{
+  c.setOption({
+    animationDuration:ANIM?800:0, textStyle:baseText,
+    grid:{left:10,right:40,top:30,bottom:30,containLabel:true},
+    title:{text:'楼面价：核心区 vs 全市（万元/㎡）',left:0,top:0,textStyle:{fontSize:13,color:INK,fontWeight:700}},
+    xAxis:{type:'value',axisLabel:{color:FAINT},splitLine:{lineStyle:{color:LINE}}},
+    yAxis:{type:'category',data:['全市宅地均价','核心区地块(祈年大街)'],axisLabel:{color:SOFT,fontWeight:700},axisLine:{lineStyle:{color:LINE}}},
+    series:[{type:'bar',barWidth:34,data:[
+      {value:3.97,itemStyle:{color:C.shi}},
+      {value:8.1,itemStyle:{color:C.accent}}
+    ],label:{show:true,position:'right',formatter:'{c} 万',color:SOFT,fontWeight:700}}]
+  });
+});
+
+/* ===== 10. 土地出让收入 line ===== */
+/* 对抗式验证·裁定卡 手风琴 */
+document.querySelectorAll('.vcard .vhd').forEach(h=>{
+  h.addEventListener('click',()=>h.parentElement.classList.toggle('open'));
+});
+/* 成立前提·可勾选对照清单 */
+function updChk(row){ if(!row) return; const tot=row.querySelectorAll('ul.chk li').length;
+  const on=row.querySelectorAll('ul.chk li.on').length; const c=row.querySelector('.chk-count');
+  if(c) c.textContent='已满足 '+on+' / '+tot; }
+document.querySelectorAll('ul.chk li').forEach(li=>{
+  li.addEventListener('click',(e)=>{ e.stopPropagation(); li.classList.toggle('on'); updChk(li.closest('.chk-row')); });
+});
+document.querySelectorAll('.chk-row').forEach(updChk);
+
+lazyChart('landRevChart', c=>{
+  c.setOption({
+    animationDuration:ANIM?900:0, textStyle:baseText,
+    grid:{left:10,right:24,top:34,bottom:30,containLabel:true},
+    title:{text:'全国土地出让收入（万亿元）',left:0,top:0,textStyle:{fontSize:13,color:INK,fontWeight:700}},
+    tooltip:{trigger:'axis',valueFormatter:v=>v+' 万亿'},
+    xAxis:{type:'category',data:['2021','2022','2023','2024','2025'],axisLabel:{color:SOFT},axisLine:{lineStyle:{color:LINE}}},
+    yAxis:{type:'value',axisLabel:{color:FAINT},splitLine:{lineStyle:{color:LINE}}},
+    series:[{type:'line',smooth:true,symbolSize:8,
+      data:[8.71,6.69,5.80,4.87,4.15],
+      lineStyle:{color:C.accent,width:3}, itemStyle:{color:C.accent},
+      areaStyle:{color:'rgba(178,58,46,.10)'},
+      markPoint:{symbol:'pin',symbolSize:46,data:[{coord:['2025',4.15],value:'-52%'}],itemStyle:{color:C.accent},label:{color:'#fff',fontSize:11}}
+    }]
+  });
+});
+</script>
+</body>
+</html>
